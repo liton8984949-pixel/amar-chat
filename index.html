@@ -26,7 +26,7 @@
     <input id="name" placeholder="আপনার নাম" hidden>
     <input id="email" type="email" placeholder="ইমেইল" required>
     <input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" minlength="6" required>
-    <small id="note" hidden>অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল ও লগইনের সময় অ্যাডমিন দেখতে পারবেন।</small>
+    <small id="note" hidden>অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল, লগইনের সময় ও অনলাইন স্ট্যাটাস অ্যাডমিন দেখতে পারবেন।</small>
     <button id="submit">লগইন</button>
     <button type="button" class="link" id="toggle">নতুন অ্যাকাউন্ট খুলুন</button>
   </form>
@@ -72,9 +72,18 @@
 
   $("logout").onclick = () => db.auth.signOut();
 
+  let loggedIn = false;
+  const ping = async () => {
+    if (loggedIn && !document.hidden) await db.rpc("ping");
+  };
+  setInterval(ping, 30000);
+  document.addEventListener("visibilitychange", ping);
+
   db.auth.onAuthStateChange((event, session) => {
     $("form").hidden = !!session;
     $("home").hidden = !session;
+    loggedIn = !!session;
+    setTimeout(ping, 0);
     if (session) {
       const u = session.user;
       $("welcome").textContent = "স্বাগতম, " + (u.user_metadata.name || u.email) + "!";
