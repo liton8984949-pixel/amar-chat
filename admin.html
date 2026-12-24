@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amar Chat Admin</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; font-family:system-ui,sans-serif; background:#0f172a; color:#e2e8f0; }
+  .box { width:100%; max-width:360px; background:#1e293b; padding:24px; border-radius:16px; }
+  h1 { margin:0 0 16px; text-align:center; }
+  input, button { width:100%; padding:12px; margin-top:10px; border-radius:10px; font-size:16px; }
+  input { border:1px solid #475569; background:#0f172a; color:#fff; }
+  button { border:0; background:#22c55e; color:#052e16; font-weight:bold; }
+  .link { background:none; color:#93c5fd; font-weight:normal; }
+  #msg { text-align:center; color:#fbbf24; min-height:20px; }
+  small { display:block; margin-top:10px; color:#94a3b8; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>অ্যাডমিন প্যানেল</h1>
+  <p id="msg">লোড হচ্ছে...</p>
+  <div id="list"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const db = supabase.createClient(
+    "https://bgnnpcaoyttiqhndhasg.supabase.co",
+    "sb_publishable_b_HbBjYBngNNQFJG__Xw9A_Rwh7e5U7"
+  );
+  const $ = id => document.getElementById(id);
+  const time = t => t ? new Date(t).toLocaleString("bn-BD") : "—";
+
+  async function load() {
+    const { data, error } = await db.rpc("admin_users");
+    if (error) {
+      $("list").replaceChildren();
+      $("msg").textContent = "দেখা যাচ্ছে না। আগে মূল পেজে অ্যাডমিন অ্যাকাউন্টে লগইন করুন। (" + error.message + ")";
+      return;
+    }
+    $("msg").textContent = "মোট ইউজার: " + data.length + " | অনলাইন: " + data.filter(u => u.online).length;
+    $("list").replaceChildren(...data.map(u => {
+      const d = document.createElement("div");
+      d.style.cssText = "white-space:pre-line;border-top:1px solid #475569;padding:10px 0;word-break:break-word";
+      d.textContent = (u.online ? "🟢 " : "⚪ ") + (u.name || "নাম নেই") + "\n" + u.email +
+        "\nঅ্যাকাউন্ট খোলা: " + time(u.created_at) +
+        "\nশেষ লগইন: " + time(u.last_login) +
+        "\nশেষ দেখা: " + time(u.last_seen);
+      return d;
+    }));
+  }
+  load();
+  setInterval(load, 20000);
+</script>
+</body>
+</html>
