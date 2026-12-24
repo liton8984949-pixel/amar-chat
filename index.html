@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Amar Chat</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:16px; font-family:system-ui,sans-serif; background:#0f172a; color:#e2e8f0; }
+  .box { width:100%; max-width:360px; background:#1e293b; padding:24px; border-radius:16px; }
+  h1 { margin:0 0 16px; text-align:center; }
+  input, button { width:100%; padding:12px; margin-top:10px; border-radius:10px; font-size:16px; }
+  input { border:1px solid #475569; background:#0f172a; color:#fff; }
+  button { border:0; background:#22c55e; color:#052e16; font-weight:bold; }
+  .link { background:none; color:#93c5fd; font-weight:normal; }
+  #msg { text-align:center; color:#fbbf24; min-height:20px; }
+  small { display:block; margin-top:10px; color:#94a3b8; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Amar Chat</h1>
+
+  <form id="form">
+    <input id="name" placeholder="আপনার নাম" hidden>
+    <input id="email" type="email" placeholder="ইমেইল" required>
+    <input id="password" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" minlength="6" required>
+    <small id="note" hidden>অ্যাকাউন্ট খুললে আপনার নাম, ইমেইল ও লগইনের সময় অ্যাডমিন দেখতে পারবেন।</small>
+    <button id="submit">লগইন</button>
+    <button type="button" class="link" id="toggle">নতুন অ্যাকাউন্ট খুলুন</button>
+  </form>
+
+  <div id="home" hidden>
+    <p id="welcome"></p>
+    <button id="logout">লগআউট</button>
+  </div>
+
+  <p id="msg"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const db = supabase.createClient(
+    "https://bgnnpcaoyttiqhndhasg.supabase.co",
+    "sb_publishable_b_HbBjYBngNNQFJG__Xw9A_Rwh7e5U7"
+  );
+  const $ = id => document.getElementById(id);
+  let signup = false;
+
+  $("toggle").onclick = () => {
+    signup = !signup;
+    $("name").hidden = $("note").hidden = !signup;
+    $("name").required = signup;
+    $("submit").textContent = signup ? "অ্যাকাউন্ট খুলুন" : "লগইন";
+    $("toggle").textContent = signup ? "আগের অ্যাকাউন্টে লগইন করুন" : "নতুন অ্যাকাউন্ট খুলুন";
+    $("msg").textContent = "";
+  };
+
+  $("form").onsubmit = async e => {
+    e.preventDefault();
+    $("msg").textContent = "অপেক্ষা করুন...";
+    const email = $("email").value.trim();
+    const password = $("password").value;
+    const { data, error } = signup
+      ? await db.auth.signUp({ email, password, options: { data: { name: $("name").value.trim() } } })
+      : await db.auth.signInWithPassword({ email, password });
+    if (error) $("msg").textContent = "সমস্যা: " + error.message;
+    else if (!data.session) $("msg").textContent = "ইমেইলে গিয়ে অ্যাকাউন্ট নিশ্চিত করুন।";
+    else $("msg").textContent = "";
+  };
+
+  $("logout").onclick = () => db.auth.signOut();
+
+  db.auth.onAuthStateChange((event, session) => {
+    $("form").hidden = !!session;
+    $("home").hidden = !session;
+    if (session) {
+      const u = session.user;
+      $("welcome").textContent = "স্বাগতম, " + (u.user_metadata.name || u.email) + "!";
+    }
+  });
+</script>
+</body>
+</html>
